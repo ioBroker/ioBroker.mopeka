@@ -8,6 +8,7 @@ const source_1 = require("./lib/source");
 const ble_gateway_client_1 = require("./lib/ble-gateway-client");
 const sensor_id_1 = require("./lib/sensor-id");
 const DeviceManagement_1 = require("./lib/DeviceManagement");
+const used_resources_1 = require("./lib/used-resources");
 const MAC_RE = /^[0-9a-f]{2}(?::[0-9a-f]{2}){5}$/i;
 const STALE_MS = 300000; // mark a sensor unreachable after 5 min without a packet
 function readSysFile(path) {
@@ -224,6 +225,7 @@ class MopekaAdapter extends adapter_core_1.Adapter {
             throw new Error(`Configured controller ${String(this.config.hciDevice)} not present. ` +
                 `Available: ${adapters.map(a => `hci${a.id}=${a.address || '?'}`).join(', ') || 'none'}`);
         }
+        void (0, used_resources_1.claimBluetoothController)(this, hci);
         return new source_1.DirectSource(log, hci);
     }
     onUnload(cb) {
@@ -418,6 +420,9 @@ class MopekaAdapter extends adapter_core_1.Adapter {
                         { value: 1, label: 'hci1' },
                     ];
                 }
+                // controllers other instances announced (js-controller 8) stay visible, but are marked
+                const users = await (0, used_resources_1.bluetoothControllerUsers)(this);
+                adapters = adapters.map(a => ({ ...a, label: `${a.label}${(0, used_resources_1.usedBySuffix)(users, a.label)}` }));
                 if (obj.callback) {
                     this.sendTo(obj.from, obj.command, adapters, obj.callback);
                 }

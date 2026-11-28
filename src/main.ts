@@ -7,6 +7,7 @@ import { type BleSource, DirectSource, GatewaySource, type MopekaAdvertisement, 
 import { BleGatewayClient } from './lib/ble-gateway-client';
 import { getSensorId } from './lib/sensor-id';
 import { MopekaDeviceManagement } from './lib/DeviceManagement';
+import { bluetoothControllerUsers, claimBluetoothController, usedBySuffix } from './lib/used-resources';
 
 interface HciAdapterInfo {
     value: number | string;
@@ -257,6 +258,7 @@ class MopekaAdapter extends Adapter {
                     `Available: ${adapters.map(a => `hci${a.id}=${a.address || '?'}`).join(', ') || 'none'}`,
             );
         }
+        void claimBluetoothController(this, hci);
         return new DirectSource(log, hci);
     }
 
@@ -461,6 +463,9 @@ class MopekaAdapter extends Adapter {
                         { value: 1, label: 'hci1' },
                     ];
                 }
+                // controllers other instances announced (js-controller 8) stay visible, but are marked
+                const users = await bluetoothControllerUsers(this);
+                adapters = adapters.map(a => ({ ...a, label: `${a.label}${usedBySuffix(users, a.label)}` }));
                 if (obj.callback) {
                     this.sendTo(obj.from, obj.command, adapters, obj.callback);
                 }

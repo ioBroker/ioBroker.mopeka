@@ -90,6 +90,7 @@
     },
     "compact": true,
     "messagebox": true,
+    "declareUsedResources": true,
     "tier": 3,
     "dependencies": [
       {
