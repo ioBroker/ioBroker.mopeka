@@ -76,7 +76,7 @@ Without a tank height the bottle shows the level in mm. The sources are in `src-
    Placeholder for the next version (at the beginning of the line):
    ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.0.8 (2026-12-12)
 * (@GermanBluefox) All timers are the ones of the adapter (js-controller clears them on stop); the ble-gateway client is the current one of ble-gateway
 * (@GermanBluefox) The integration tests use @iobroker/testing, so they run in the CI again
 * (@GermanBluefox) The Bluetooth controller is passed to noble only in its options, without the environment variable NOBLE_HCI_DEVICE_ID
@@ -86,6 +86,17 @@ Without a tank height the bottle shows the level in mm. The sources are in `src-
 
 ### 0.0.6 (2026-11-24)
 * (@GermanBluefox) Updated packages
+
+### 0.0.3 (2026-11-23)
+* (@GermanBluefox) The adapter is published to npm via trusted publishing
+
+### 0.0.2 (2026-11-23)
+* (@GermanBluefox) Admin 8.3.10 or newer is required now
+* (@GermanBluefox) Translated the instance settings into all languages
+* (@GermanBluefox) Added the device manager: scan, edit, enable/disable and delete sensors
+* (@GermanBluefox) Added the gas bottle widget `<iob-mopeka-tank>` for vis-2, devices, Aura and the admin tab "Overview"
+* (@GermanBluefox) Gateway mode: subscribes again after a restart of ble-gateway
+* (@GermanBluefox) Initial version — Mopeka sensors via direct BLE or ble-gateway, with discovery scan and per-sensor tank calibration.
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 

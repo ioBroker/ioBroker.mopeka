@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "mopeka",
-    "version": "0.0.7",
+    "version": "0.0.8",
     "news": {
+      "0.0.8": {
+        "en": "All timers are the ones of the adapter (js-controller clears them on stop); the ble-gateway client is the current one of ble-gateway\nThe integration tests use @iobroker/testing, so they run in the CI again\nThe Bluetooth controller is passed to noble only in its options, without the environment variable NOBLE_HCI_DEVICE_ID",
+        "de": "Alle Timer sind die des Adapters (js-controller löscht sie beim Stopp); der Ble-Gateway-Client ist der aktuelle von Ble-Gateway\nDie Integrationstests nutzen @iobroker /testing, also wieder im CI\nDer Bluetooth-Controller geht nur in seinen Optionen an Noble, ohne die Umgebungsvariable NOBLE_HCI_DEVICE_ID",
+        "ru": "Все таймеры принадлежат адаптеру (js-controller очищает их при остановке); клиент ble-gateway является текущим клиентом ble-gateway\nИнтеграционные тесты используют @iobroker /testing, поэтому они снова запускаются в CI\nКонтроллер Bluetooth передается noble только в своих опциях, без переменной окружения NOBLE_HCI_DEVICE_ID",
+        "pt": "Todos os timers são os do adaptador (o js-controller os limpa ao parar); o cliente ble-gateway é o atual do ble-gateway\nOs testes de integração usam @iobroker /testing e retornam ao CI\nO controle Bluetooth só é passado para noble em suas opções, sem a variável de ambiente NOBLE_HCI_DEVICE_ID",
+        "nl": "Alle timers zijn die van de adapter (de js-controller maakt ze automatisch leeg); de ble-gateway-client is de huidige van ble-gateway\nDe integratietests maken gebruik van @iobroker /testing, dus ze worden weer in de CI uitgevoerd\nDe Bluetooth-controller wordt alleen doorgegeven aan noble wat betreft de opties, zonder de omgevingsvariabele NOBLE_HCI_DEVICE_ID",
+        "fr": "Tous les minuteurs sont ceux de l'adaptateur (js-controller les efface à l'arrêt) ; le client ble-gateway est le client ble-gateway actuel\nLes tests d'intégration utilisent @iobroker /testing, donc à nouveau dans le CI\nLes options de la manette Bluetooth sont passées à Noble, sans la variable d'environnement NOBLE_HCI_DEVICE_ID",
+        "it": "Tutti i timer sono quelli dell'adattatore (js-controller li blocca); il client ble-gateway è quello attuale\nI test di integrazione usano @iobroker /testing, quindi tornano nel CI\nIl controller Bluetooth passa a noble solo nelle sue opzioni, senza la variabile d'ambiente NOBLE_HCI_DEVICE_ID",
+        "es": "Todos los temporizadores son los del adaptador (js-controller los borra al parar); el cliente ble-gateway es el actual de ble-gateway\nLas pruebas de integración usan @iobroker /testing, por lo que vuelven a correr en la CI\nEl mando Bluetooth pasa a noble solo en sus opciones, sin la variable de entorno NOBLE_HCI_DEVICE_ID",
+        "pl": "Wszystkie timery są zgodne z adapterem (js-controller usuwa je po zatrzymaniu); klient ble-gateway jest obecnym klientem ble-gateway\nTesty integracyjne wykorzystują @iobroker /testing, więc ponownie działają w CI\nKontroler Bluetooth jest przekazywany do noble tylko w swoich opcjach, bez zmiennej środowiskowej NOBLE_HCI_DEVICE_ID",
+        "uk": "Усі таймери є таймерами адаптера (js-контролер очищає їх при зупинці); клієнт ble-gateway є поточним клієнтом ble-gateway\nТести інтеграції використовують @iobroker /testing, тому вони знову запускаються в CI\nКонтролер Bluetooth передається благородному лише в його варіантах, без змінної середовища NOBLE_HCI_DEVICE_ID",
+        "zh-cn": "所有计时器都是适配器的计时器（js-controller 在停止时将其清除）；ble-gateway 客户端是 ble-gateway 的当前计时器\n集成测试使用 @iobroker /testing，因此它们再次在 CI 中运行\n蓝牙控制器仅在其选项中传递给 noble，没有环境变量 NOBLE_HCI_DEVICE_ID"
+      },
       "0.0.7": {
         "en": "The Bluetooth controller is registered as used with js-controller 8, so other adapters (e.g. bluetooth-player) leave it alone. Controllers that other instances use are marked in the list and give a warning",
         "de": "Der Bluetooth-Controller ist für JS-Controller 8 registriert, andere Adapter (z. B. Bluetooth-Player) lassen ihn weg. Controller anderer Instanzen sind in der Liste markiert und warnen",
