@@ -8,6 +8,7 @@
 // exists) and stopped when the last subscriber leaves.
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.BleScanner = void 0;
+const timers_1 = require("./timers");
 class BleScanner {
     noble;
     log;
@@ -46,13 +47,13 @@ class BleScanner {
                     // ignore
                 }
             };
-            const timer = setTimeout(() => {
+            const timer = (0, timers_1.startTimeout)(() => {
                 safeRemove();
                 reject(new Error(`Bluetooth adapter not powered on (state=${this.getPowerState()})`));
             }, timeoutMs);
             onState = (s) => {
                 if (s === 'poweredOn') {
-                    clearTimeout(timer);
+                    (0, timers_1.stopTimeout)(timer);
                     safeRemove();
                     resolve();
                 }
@@ -61,7 +62,7 @@ class BleScanner {
                 this.noble.on('stateChange', onState);
             }
             catch (e) {
-                clearTimeout(timer);
+                (0, timers_1.stopTimeout)(timer);
                 reject(e instanceof Error ? e : new Error(String(e)));
             }
         });

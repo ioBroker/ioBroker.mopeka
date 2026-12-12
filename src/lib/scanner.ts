@@ -6,6 +6,8 @@
 // process. Scanning is started lazily by the gateway (only once a subscriber
 // exists) and stopped when the last subscriber leaves.
 
+import { startTimeout, stopTimeout } from './timers';
+
 interface MinimalLogger {
     info(msg: string): void;
     warn(msg: string): void;
@@ -67,13 +69,13 @@ export class BleScanner {
                     // ignore
                 }
             };
-            const timer = setTimeout(() => {
+            const timer = startTimeout(() => {
                 safeRemove();
                 reject(new Error(`Bluetooth adapter not powered on (state=${this.getPowerState()})`));
             }, timeoutMs);
             onState = (s: string): void => {
                 if (s === 'poweredOn') {
-                    clearTimeout(timer);
+                    stopTimeout(timer);
                     safeRemove();
                     resolve();
                 }
@@ -81,7 +83,7 @@ export class BleScanner {
             try {
                 this.noble.on('stateChange', onState);
             } catch (e) {
-                clearTimeout(timer);
+                stopTimeout(timer);
                 reject(e instanceof Error ? e : new Error(String(e)));
             }
         });

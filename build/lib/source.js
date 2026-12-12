@@ -7,7 +7,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.GatewaySource = exports.DirectSource = void 0;
 const scanner_1 = require("./scanner");
 const mopeka_1 = require("./mopeka");
-const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const timers_1 = require("./timers");
 function advToScan(adv, into) {
     const reading = (0, mopeka_1.decodeMopeka)(adv.manufacturerData);
     if (!reading) {
@@ -37,14 +37,9 @@ class DirectSource {
         if (this.noble) {
             return;
         }
-        process.env.NOBLE_HCI_DEVICE_ID = String(this.hciId);
+        // the controller comes with the options (noble prefers them to the variable NOBLE_HCI_DEVICE_ID)
         const nobleModule = require('@stoprocent/noble');
-        try {
-            this.noble = nobleModule.withBindings('hci', { deviceId: this.hciId });
-        }
-        catch {
-            this.noble = nobleModule.withBindings ? nobleModule.withBindings('hci') : nobleModule;
-        }
+        this.noble = nobleModule.withBindings('hci', { deviceId: this.hciId });
         this.scanner = new scanner_1.BleScanner(this.noble, this.log);
     }
     dispatch = (adv) => {
@@ -75,7 +70,7 @@ class DirectSource {
         await this.ensureScanning();
         this.collector = new Map();
         try {
-            await sleep(durationMs);
+            await (0, timers_1.sleep)(durationMs);
             return [...this.collector.values()].sort((a, b) => b.rssi - a.rssi);
         }
         finally {
@@ -136,7 +131,7 @@ class GatewaySource {
             throw new Error(`${this.gatewayInstance} is not running`);
         }
         try {
-            await sleep(durationMs);
+            await (0, timers_1.sleep)(durationMs);
             return [...found.values()].sort((a, b) => b.rssi - a.rssi);
         }
         finally {

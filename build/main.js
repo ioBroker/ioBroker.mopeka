@@ -9,6 +9,7 @@ const ble_gateway_client_1 = require("./lib/ble-gateway-client");
 const sensor_id_1 = require("./lib/sensor-id");
 const DeviceManagement_1 = require("./lib/DeviceManagement");
 const used_resources_1 = require("./lib/used-resources");
+const timers_1 = require("./lib/timers");
 const MAC_RE = /^[0-9a-f]{2}(?::[0-9a-f]{2}){5}$/i;
 const STALE_MS = 300000; // mark a sensor unreachable after 5 min without a packet
 function readSysFile(path) {
@@ -143,7 +144,7 @@ class MopekaAdapter extends adapter_core_1.Adapter {
     source = null;
     gwClient = null;
     stopping = false;
-    staleTimer = null;
+    staleTimer;
     deviceManagement = null;
     // lowercased mac → { sensor, lastSeen }
     byMac = new Map();
@@ -162,6 +163,8 @@ class MopekaAdapter extends adapter_core_1.Adapter {
         return sensors.filter(s => s && s.mac && s.enabled !== false);
     }
     async onReady() {
+        // the timers of the classes in lib are the ones of the adapter: js-controller clears them on stop
+        (0, timers_1.useAdapterTimers)(this);
         // The device manager only reads the configuration and the states, so it works even while
         // the BLE source is not (yet) usable.
         this.deviceManagement = new DeviceManagement_1.MopekaDeviceManagement(this);
@@ -196,7 +199,7 @@ class MopekaAdapter extends adapter_core_1.Adapter {
             await this.setStateAsync('info.connection', false, true);
             return;
         }
-        this.staleTimer = setInterval(() => void this.checkStale(), 60000);
+        this.staleTimer = this.setInterval(() => void this.checkStale(), 60000);
         this.log.info(`Listening for ${enabled.length} Mopeka sensor(s) via ${this.source.describe()}`);
     }
     // Build the configured source. For gateway mode this also creates the
@@ -230,10 +233,12 @@ class MopekaAdapter extends adapter_core_1.Adapter {
     }
     onUnload(cb) {
         this.stopping = true;
+        // the timers of the cleanup must still fire: the adapter starts no more timers from now on
+        (0, timers_1.releaseAdapterTimers)();
         this.deviceManagement = null;
         if (this.staleTimer) {
-            clearInterval(this.staleTimer);
-            this.staleTimer = null;
+            this.clearInterval(this.staleTimer);
+            this.staleTimer = undefined;
         }
         const finish = () => {
             try {
@@ -340,7 +345,7 @@ class MopekaAdapter extends adapter_core_1.Adapter {
             throw new Error(`Instance object ${objId} not found`);
         }
         obj.native.sensors = sensors;
-        setTimeout(() => {
+        this.setTimeout(() => {
             this.setForeignObject(objId, obj, err => err && this.log.error(`Cannot save configuration: ${err}`));
         }, 500);
     }

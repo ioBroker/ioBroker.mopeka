@@ -8,6 +8,7 @@ import { BleGatewayClient } from './lib/ble-gateway-client';
 import { getSensorId } from './lib/sensor-id';
 import { MopekaDeviceManagement } from './lib/DeviceManagement';
 import { bluetoothControllerUsers, claimBluetoothController, usedBySuffix } from './lib/used-resources';
+import { releaseAdapterTimers, useAdapterTimers } from './lib/timers';
 
 interface HciAdapterInfo {
     value: number | string;
@@ -165,7 +166,7 @@ class MopekaAdapter extends Adapter {
     private source: BleSource | null = null;
     private gwClient: BleGatewayClient | null = null;
     private stopping = false;
-    private staleTimer: NodeJS.Timeout | null = null;
+    private staleTimer: ioBroker.Interval | undefined;
     private deviceManagement: MopekaDeviceManagement | null = null;
     // lowercased mac → { sensor, lastSeen }
     private byMac: Map<string, { sensor: SensorEntry; lastSeen: number }> = new Map();
@@ -187,6 +188,8 @@ class MopekaAdapter extends Adapter {
     }
 
     private async onReady(): Promise<void> {
+        // the timers of the classes in lib are the ones of the adapter: js-controller clears them on stop
+        useAdapterTimers(this);
         // The device manager only reads the configuration and the states, so it works even while
         // the BLE source is not (yet) usable.
         this.deviceManagement = new MopekaDeviceManagement(this);
@@ -226,7 +229,7 @@ class MopekaAdapter extends Adapter {
             return;
         }
 
-        this.staleTimer = setInterval(() => void this.checkStale(), 60000);
+        this.staleTimer = this.setInterval(() => void this.checkStale(), 60000);
         this.log.info(`Listening for ${enabled.length} Mopeka sensor(s) via ${this.source.describe()}`);
     }
 
@@ -264,10 +267,12 @@ class MopekaAdapter extends Adapter {
 
     private onUnload(cb: () => void): void {
         this.stopping = true;
+        // the timers of the cleanup must still fire: the adapter starts no more timers from now on
+        releaseAdapterTimers();
         this.deviceManagement = null;
         if (this.staleTimer) {
-            clearInterval(this.staleTimer);
-            this.staleTimer = null;
+            this.clearInterval(this.staleTimer);
+            this.staleTimer = undefined;
         }
         const finish = (): void => {
             try {
@@ -380,7 +385,7 @@ class MopekaAdapter extends Adapter {
             throw new Error(`Instance object ${objId} not found`);
         }
         obj.native.sensors = sensors;
-        setTimeout(() => {
+        this.setTimeout(() => {
             this.setForeignObject(objId, obj, err => err && this.log.error(`Cannot save configuration: ${err}`));
         }, 500);
     }

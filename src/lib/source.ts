@@ -6,6 +6,7 @@
 import { BleScanner, type Advertisement } from './scanner';
 import type { BleGatewayClient } from './ble-gateway-client';
 import { decodeMopeka, MOPEKA_MANUFACTURER_ID } from './mopeka';
+import { sleep } from './timers';
 
 interface MinimalLogger {
     info(msg: string): void;
@@ -38,8 +39,6 @@ export interface BleSource {
     stop(): Promise<void>;
     describe(): string;
 }
-
-const sleep = (ms: number): Promise<void> => new Promise(r => setTimeout(r, ms));
 
 function advToScan(adv: MopekaAdvertisement, into: Map<string, ScanDevice>): void {
     const reading = decodeMopeka(adv.manufacturerData);
@@ -75,13 +74,9 @@ export class DirectSource implements BleSource {
         if (this.noble) {
             return;
         }
-        process.env.NOBLE_HCI_DEVICE_ID = String(this.hciId);
+        // the controller comes with the options (noble prefers them to the variable NOBLE_HCI_DEVICE_ID)
         const nobleModule = require('@stoprocent/noble');
-        try {
-            this.noble = nobleModule.withBindings('hci', { deviceId: this.hciId });
-        } catch {
-            this.noble = nobleModule.withBindings ? nobleModule.withBindings('hci') : nobleModule;
-        }
+        this.noble = nobleModule.withBindings('hci', { deviceId: this.hciId });
         this.scanner = new BleScanner(this.noble, this.log);
     }
 

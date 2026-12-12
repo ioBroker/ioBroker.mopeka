@@ -4,6 +4,8 @@
 // HCI socket that @stoprocent/bluetooth-hci-socket already exposes (it ships
 // with @stoprocent/noble, which the adapter depends on).
 
+import { startTimeout, stopTimeout, type Timer } from './timers';
+
 const HCI_COMMAND_PKT = 0x01;
 const HCI_ACLDATA_PKT = 0x02;
 const HCI_EVENT_PKT = 0x04;
@@ -100,16 +102,14 @@ function probe(Ctor: HciSocketCtor, devId: number, timeoutMs: number): Promise<H
         let address: string | null = null;
         let name: string | null = null;
         let done = false;
-        let timer: NodeJS.Timeout | null = null;
+        let timer: Timer | null = null;
 
         const finish = (result: HciInfo | null): void => {
             if (done) {
                 return;
             }
             done = true;
-            if (timer) {
-                clearTimeout(timer);
-            }
+            stopTimeout(timer);
             try {
                 s.stop();
             } catch {
@@ -117,7 +117,7 @@ function probe(Ctor: HciSocketCtor, devId: number, timeoutMs: number): Promise<H
             }
             resolve(result);
         };
-        timer = setTimeout(() => {
+        timer = startTimeout(() => {
             finish(address ? { devId, address, name: name ?? '' } : null);
         }, timeoutMs);
 

@@ -6,6 +6,7 @@
 // with @stoprocent/noble, which the adapter depends on).
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.readHciInfos = readHciInfos;
+const timers_1 = require("./timers");
 const HCI_COMMAND_PKT = 0x01;
 const HCI_ACLDATA_PKT = 0x02;
 const HCI_EVENT_PKT = 0x04;
@@ -79,9 +80,7 @@ function probe(Ctor, devId, timeoutMs) {
                 return;
             }
             done = true;
-            if (timer) {
-                clearTimeout(timer);
-            }
+            (0, timers_1.stopTimeout)(timer);
             try {
                 s.stop();
             }
@@ -90,7 +89,7 @@ function probe(Ctor, devId, timeoutMs) {
             }
             resolve(result);
         };
-        timer = setTimeout(() => {
+        timer = (0, timers_1.startTimeout)(() => {
             finish(address ? { devId, address, name: name ?? '' } : null);
         }, timeoutMs);
         s.on('error', () => finish(null));
