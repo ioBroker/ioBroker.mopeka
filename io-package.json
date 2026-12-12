@@ -28,19 +28,6 @@
         "pl": "Zaktualizowane pakiety",
         "uk": "Оновлені пакети",
         "zh-cn": "更新的软件包"
-      },
-      "0.0.1": {
-        "en": "initial release",
-        "de": "Erstveröffentlichung",
-        "ru": "первый релиз",
-        "pt": "lançamento inicial",
-        "nl": "eerste release",
-        "fr": "première version",
-        "it": "rilascio iniziale",
-        "es": "lanzamiento inicial",
-        "pl": "pierwsze wydanie",
-        "uk": "первый релиз",
-        "zh-cn": "初始版本"
       }
     },
     "titleLang": {
@@ -87,8 +74,8 @@
     "platform": "Javascript/Node.js",
     "icon": "mopeka.png",
     "enabled": true,
-    "extIcon": "https://raw.githubusercontent.com/ioBroker/ioBroker.mopeka/master/admin/mopeka.png",
-    "readme": "https://github.com/ioBroker/ioBroker.mopeka/blob/master/README.md",
+    "extIcon": "https://raw.githubusercontent.com/ioBroker/ioBroker.mopeka/main/admin/mopeka.png",
+    "readme": "https://github.com/ioBroker/ioBroker.mopeka/blob/main/README.md",
     "loglevel": "info",
     "mode": "daemon",
     "type": "energy",
