@@ -5,16 +5,16 @@
     "news": {
       "0.0.9": {
         "en": "`sensors` is a folder instead of a channel, because the sensors in it are devices (E2003 of the object check); an existing channel is converted on start",
-        "de": "`sensors` ist ein Ordner statt ein Kanal, da die Sensoren Geräte sind (E2003 des Objektchecks); ein vorhandener Kanal wird beim Start konvertiert",
-        "ru": "`sensors` — это папка, а не канал, потому что датчики в ней — устройства (E2003 проверки объекта); существующий канал преобразуется при запуске",
-        "pt": "`sensors` é uma pasta em vez de um canal, pois os sensores são dispositivos (E2003 do objeto check); um canal existente é convertido no início",
+        "de": "`sensors` ist ein Ordner statt eines Kanals, weil die Sensoren darin Geräte sind (E2003 der Objektprüfung); ein vorhandener Kanal wird beim Start umgewandelt",
+        "ru": "`sensors` — папка, а не канал, потому что датчики в ней являются устройствами (E2003 проверки объектов); существующий канал преобразуется при запуске",
+        "pt": "`sensors` é uma pasta em vez de um canal, porque os sensores nela são dispositivos (E2003 da verificação de objetos); um canal existente é convertido no arranque",
         "nl": "`sensors` is een map in plaats van een kanaal, omdat de sensoren erin apparaten zijn (E2003 van de objectcontrole); een bestaand kanaal wordt bij het starten omgezet",
-        "fr": "« Sensors » est un dossier et non une chaîne, car les capteurs sont des appareils (E2003 de l'Object Check) ; une chaîne existante est convertie au démarrage",
-        "it": "`sensors` è una cartella anziché un canale, perché i sensori sono dispositivi (E2003 dell'object check); un canale esistente è convertito all'avvio",
-        "es": "`sensors` es una carpeta en lugar de un canal, porque sus sensores son dispositivos (E2003 de la comprobación del objeto); un canal existente se convierte al inicio",
-        "pl": "„czujniki” to folder zamiast kanału, ponieważ czujniki w nim są urządzeniami (E2003 kontroli obiektu); istniejący kanał jest konwertowany przy starcie",
-        "uk": "`sensors` - це папка замість каналу, оскільки датчики в ній є пристроями (E2003 перевірки об'єкта); існуючий канал перетворюється на запуск",
-        "zh-cn": "`sensors`是一个文件夹而不是一个通道，因为其中的传感器是设备（对象检查的 E2003）；现有通道在启动时被转换"
+        "fr": "`sensors` est un dossier au lieu d'un canal, car les capteurs qu'il contient sont des appareils (E2003 de la vérification des objets) ; un canal existant est converti au démarrage",
+        "it": "`sensors` è una cartella invece di un canale, perché i sensori al suo interno sono dispositivi (E2003 del controllo degli oggetti); un canale esistente viene convertito all'avvio",
+        "es": "`sensors` es una carpeta en lugar de un canal, porque los sensores que contiene son dispositivos (E2003 de la comprobación de objetos); un canal existente se convierte al iniciar",
+        "pl": "`sensors` jest folderem zamiast kanału, ponieważ czujniki w nim są urządzeniami (E2003 kontroli obiektów); istniejący kanał jest konwertowany przy starcie",
+        "uk": "`sensors` — тека замість каналу, бо датчики в ній є пристроями (E2003 перевірки об'єктів); наявний канал перетворюється під час запуску",
+        "zh-cn": "`sensors` 是文件夹而不是通道，因为其中的传感器是设备（对象检查的 E2003）；现有通道会在启动时转换"
       },
       "0.0.8": {
         "en": "All timers are the ones of the adapter (js-controller clears them on stop); the ble-gateway client is the current one of ble-gateway\nThe integration tests use @iobroker/testing, so they run in the CI again\nThe Bluetooth controller is passed to noble only in its options, without the environment variable NOBLE_HCI_DEVICE_ID",
