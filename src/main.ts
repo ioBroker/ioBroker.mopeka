@@ -391,11 +391,16 @@ class MopekaAdapter extends Adapter {
     }
 
     private async syncObjects(sensors: SensorEntry[]): Promise<void> {
-        await this.setObjectNotExistsAsync('sensors', {
-            type: 'channel',
-            common: { name: 'Mopeka sensors' },
-            native: {},
-        });
+        // A folder, because the sensors below it are devices and a device must not be inside a channel.
+        // Up to 0.0.8 it was a channel: an existing one is converted.
+        const folder = await this.getObjectAsync('sensors');
+        if (folder?.type !== 'folder') {
+            await this.setObjectAsync('sensors', {
+                type: 'folder',
+                common: { name: 'Mopeka sensors' },
+                native: {},
+            });
+        }
 
         const wanted = new Set<string>();
         for (const sensor of sensors) {

@@ -76,6 +76,9 @@ Without a tank height the bottle shows the level in mm. The sources are in `src-
    Placeholder for the next version (at the beginning of the line):
    ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+* (@GermanBluefox) `sensors` is a folder instead of a channel, because the sensors in it are devices (E2003 of the object check); an existing channel is converted on start
+
 ### 0.0.8 (2026-12-12)
 * (@GermanBluefox) All timers are the ones of the adapter (js-controller clears them on stop); the ble-gateway client is the current one of ble-gateway
 * (@GermanBluefox) The integration tests use @iobroker/testing, so they run in the CI again

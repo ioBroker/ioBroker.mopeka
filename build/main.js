@@ -350,11 +350,16 @@ class MopekaAdapter extends adapter_core_1.Adapter {
         }, 500);
     }
     async syncObjects(sensors) {
-        await this.setObjectNotExistsAsync('sensors', {
-            type: 'channel',
-            common: { name: 'Mopeka sensors' },
-            native: {},
-        });
+        // A folder, because the sensors below it are devices and a device must not be inside a channel.
+        // Up to 0.0.8 it was a channel: an existing one is converted.
+        const folder = await this.getObjectAsync('sensors');
+        if (folder?.type !== 'folder') {
+            await this.setObjectAsync('sensors', {
+                type: 'folder',
+                common: { name: 'Mopeka sensors' },
+                native: {},
+            });
+        }
         const wanted = new Set();
         for (const sensor of sensors) {
             const devId = this.getSensorId(sensor);
