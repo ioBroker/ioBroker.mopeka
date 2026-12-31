@@ -50,6 +50,13 @@ tests.integration(path.join(__dirname, '..'), {
 
                 const level = await harness.objects.getObjectAsync('mopeka.0.sensors.Gas_left.level_mm');
                 assert.strictEqual(level.type, 'state');
+
+                // the last state that is created
+                const unreachable = await waitFor(
+                    () => harness.objects.getObjectAsync('mopeka.0.sensors.Gas_left.unreachable'),
+                    5000,
+                );
+                assert.strictEqual(unreachable?.common.role, 'indicator.maintenance.unreach');
             }).timeout(30000);
         });
     },

@@ -11,6 +11,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.hciName = hciName;
 exports.bluetoothControllerUsers = bluetoothControllerUsers;
 exports.claimBluetoothController = claimBluetoothController;
+exports.releaseBluetoothController = releaseBluetoothController;
 exports.usedBySuffix = usedBySuffix;
 /** Feature a js-controller announces once it keeps the registry */
 const USED_RESOURCES_FEATURE = 'CONTROLLER_USED_RESOURCES';
@@ -96,6 +97,26 @@ async function claimBluetoothController(adapter, hciId) {
     }
     catch (e) {
         api.log.debug(`Could not register Bluetooth controller ${hci} as used: ${e.message}`);
+    }
+}
+/**
+ * Withdraws the announcement of controller hciN, when this instance does not use it any more but keeps running.
+ *
+ * @param adapter the adapter instance
+ * @param hciId number of the controller
+ */
+async function releaseBluetoothController(adapter, hciId) {
+    const api = registry(adapter);
+    if (typeof api?.freeUsedResource !== 'function') {
+        return;
+    }
+    const hci = `hci${hciId}`;
+    try {
+        await api.freeUsedResource('bluetooth', { hci });
+        api.log.debug(`Bluetooth controller ${hci} is no longer used by this instance`);
+    }
+    catch (e) {
+        api.log.debug(`Could not free Bluetooth controller ${hci}: ${e.message}`);
     }
 }
 /**

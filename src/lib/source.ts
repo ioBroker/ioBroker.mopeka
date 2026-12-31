@@ -53,17 +53,31 @@ function advToScan(adv: MopekaAdvertisement, into: Map<string, ScanDevice>): voi
 
 // --- Direct: own HCI controller via noble ---------------------------------
 
+/** What the adapter wants to know about its own controller */
+export interface DirectSourceEvents {
+    /** The controller scans (true), or was only opened for a discovery scan that is over (false) */
+    onInUse(inUse: boolean): Promise<void>;
+    /** The controller went away while the sensors were read (false), or is back and they are read again (true) */
+    onConnection(connected: boolean): void;
+}
+
 export class DirectSource implements BleSource {
     private readonly log: MinimalLogger;
     private readonly hciId: number;
+    private readonly events: DirectSourceEvents;
+    private inUse = false;
+    // onInUse calls run one after another
+    private inUseReported: Promise<void> = Promise.resolve();
+    private lost = false;
     private noble: any = null;
     private scanner: BleScanner | null = null;
     private onAdv: ((adv: MopekaAdvertisement) => void) | null = null;
     private collector: Map<string, ScanDevice> | null = null;
 
-    public constructor(log: MinimalLogger, hciId: number) {
+    public constructor(log: MinimalLogger, hciId: number, events: DirectSourceEvents) {
         this.log = log;
         this.hciId = hciId;
+        this.events = events;
     }
 
     public describe(): string {
@@ -76,8 +90,51 @@ export class DirectSource implements BleSource {
         }
         // the controller comes with the options (noble prefers them to the variable NOBLE_HCI_DEVICE_ID)
         const nobleModule = require('@stoprocent/noble');
-        this.noble = nobleModule.withBindings('hci', { deviceId: this.hciId });
-        this.scanner = new BleScanner(this.noble, this.log);
+        this.useNoble(nobleModule.withBindings('hci', { deviceId: this.hciId }));
+    }
+
+    private useNoble(noble: any): void {
+        this.noble = noble;
+        this.scanner = new BleScanner(noble, this.log);
+        noble.on?.('stateChange', (state: string) => void this.onPowerState(state));
+    }
+
+    // A controller can go away while it is used, e.g. a USB dongle. The scan does not survive that, so it is
+    // started again when noble reports the controller as powered on again.
+    private async onPowerState(state: string): Promise<void> {
+        if (state !== 'poweredOn') {
+            if (this.scanner!.isScanning()) {
+                this.scanner!.scanLost();
+                if (this.onAdv) {
+                    this.lost = true;
+                    this.log.warn(`Bluetooth controller hci${this.hciId} is ${state} — waiting for it to come back`);
+                    this.events.onConnection(false);
+                }
+            }
+            return;
+        }
+        if (!this.lost) {
+            return;
+        }
+        this.lost = false;
+        try {
+            await this.ensureScanning();
+            if (this.onAdv) {
+                this.log.info(`Bluetooth controller hci${this.hciId} is back`);
+                this.events.onConnection(true);
+            }
+        } catch (e) {
+            // try it again the next time the controller is powered on
+            this.lost = !!this.onAdv;
+            this.log.error(`Cannot scan with hci${this.hciId} again: ${(e as Error).message}`);
+        }
+    }
+
+    private setInUse(inUse: boolean): void {
+        if (inUse !== this.inUse) {
+            this.inUse = inUse;
+            this.inUseReported = this.inUseReported.then(() => this.events.onInUse(inUse)).catch(() => undefined);
+        }
     }
 
     private dispatch = (adv: Advertisement): void => {
@@ -97,6 +154,7 @@ export class DirectSource implements BleSource {
         this.ensureNoble();
         if (!this.scanner!.isScanning()) {
             await this.scanner!.start(this.dispatch);
+            this.setInUse(true);
         }
     }
 
@@ -115,15 +173,17 @@ export class DirectSource implements BleSource {
             return [...this.collector.values()].sort((a, b) => b.rssi - a.rssi);
         } finally {
             this.collector = null;
-            // If we only opened the controller for this scan (no continuous reading), close it again.
+            // If we only opened the controller for this scan (no continuous reading), leave it alone again.
             if (startedForScan && !this.onAdv) {
                 await this.scanner?.stop().catch(() => undefined);
+                this.setInUse(false);
             }
         }
     }
 
     public async stop(): Promise<void> {
         this.onAdv = null;
+        this.lost = false;
         this.collector = null;
         if (this.scanner) {
             await this.scanner.stop().catch(() => undefined);

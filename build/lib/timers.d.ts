@@ -1,5 +1,5 @@
 declare const timerBrand: unique symbol;
-/** A running timeout or interval */
+/** A running timeout */
 export type Timer = {
     readonly [timerBrand]: true;
 };
@@ -7,8 +7,6 @@ export type Timer = {
 interface TimerHost {
     setTimeout: (cb: () => void, ms: number) => unknown;
     clearTimeout: (timer: never) => void;
-    setInterval: (cb: () => void, ms: number) => unknown;
-    clearInterval: (interval: never) => void;
 }
 /** Lets the library classes use the timers of the adapter */
 export declare function useAdapterTimers(host: TimerHost): void;
@@ -31,19 +29,6 @@ export declare function startTimeout(cb: () => void, ms: number, options?: {
  * @param timer the timer, or nothing
  */
 export declare function stopTimeout(timer: Timer | null | undefined): void;
-/**
- * Calls `cb` every `ms` milliseconds
- *
- * @param cb callback
- * @param ms interval in milliseconds
- */
-export declare function startInterval(cb: () => void, ms: number): Timer | null;
-/**
- * Stops an interval
- *
- * @param interval the interval, or nothing
- */
-export declare function stopInterval(interval: Timer | null | undefined): void;
 /**
  * Waits `ms` milliseconds
  *

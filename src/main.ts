@@ -7,7 +7,14 @@ import { type BleSource, DirectSource, GatewaySource, type MopekaAdvertisement, 
 import { BleGatewayClient } from './lib/ble-gateway-client';
 import { getSensorId } from './lib/sensor-id';
 import { MopekaDeviceManagement } from './lib/DeviceManagement';
-import { bluetoothControllerUsers, claimBluetoothController, usedBySuffix } from './lib/used-resources';
+import { isStale, scanDuration } from './lib/limits';
+import { removeDeviceObjects } from './lib/object-cleanup';
+import {
+    bluetoothControllerUsers,
+    claimBluetoothController,
+    releaseBluetoothController,
+    usedBySuffix,
+} from './lib/used-resources';
 import { releaseAdapterTimers, useAdapterTimers } from './lib/timers';
 
 interface HciAdapterInfo {
@@ -21,7 +28,6 @@ interface HciAdapterEntry {
 }
 
 const MAC_RE = /^[0-9a-f]{2}(?::[0-9a-f]{2}){5}$/i;
-const STALE_MS = 300000; // mark a sensor unreachable after 5 min without a packet
 
 function readSysFile(path: string): string {
     try {
@@ -158,6 +164,7 @@ const SENSOR_STATES: StateDef[] = [
     { id: 'model', name: 'Sensor model', type: 'string', role: 'text' },
     { id: 'lastUpdate', name: 'Last update', type: 'number', role: 'date' },
     { id: 'reachable', name: 'Reachable', type: 'boolean', role: 'indicator.reachable' },
+    { id: 'unreachable', name: 'Not reachable', type: 'boolean', role: 'indicator.maintenance.unreach' },
 ];
 
 class MopekaAdapter extends Adapter {
@@ -167,6 +174,7 @@ class MopekaAdapter extends Adapter {
     private gwClient: BleGatewayClient | null = null;
     private stopping = false;
     private staleTimer: ioBroker.Interval | undefined;
+    private startedAt = 0;
     private deviceManagement: MopekaDeviceManagement | null = null;
     // lowercased mac → { sensor, lastSeen }
     private byMac: Map<string, { sensor: SensorEntry; lastSeen: number }> = new Map();
@@ -203,6 +211,11 @@ class MopekaAdapter extends Adapter {
         for (const s of enabled) {
             this.byMac.set(s.mac.toLowerCase(), { sensor: s, lastSeen: 0 });
         }
+        // Also without a working BLE source: sensors that were reachable before the start are not any more then
+        this.startedAt = Date.now();
+        if (enabled.length) {
+            this.staleTimer = this.setInterval(() => void this.checkStale(), 60000);
+        }
 
         try {
             this.source = await this.buildSource();
@@ -229,7 +242,6 @@ class MopekaAdapter extends Adapter {
             return;
         }
 
-        this.staleTimer = this.setInterval(() => void this.checkStale(), 60000);
         this.log.info(`Listening for ${enabled.length} Mopeka sensor(s) via ${this.source.describe()}`);
     }
 
@@ -261,8 +273,14 @@ class MopekaAdapter extends Adapter {
                     `Available: ${adapters.map(a => `hci${a.id}=${a.address || '?'}`).join(', ') || 'none'}`,
             );
         }
-        void claimBluetoothController(this, hci);
-        return new DirectSource(log, hci);
+        return new DirectSource(log, hci, {
+            onInUse: inUse => (inUse ? claimBluetoothController(this, hci) : releaseBluetoothController(this, hci)),
+            onConnection: connected => {
+                if (!this.stopping) {
+                    void this.setStateAsync('info.connection', connected, true);
+                }
+            },
+        });
     }
 
     private onUnload(cb: () => void): void {
@@ -281,11 +299,7 @@ class MopekaAdapter extends Adapter {
                 // ignore
             }
         };
-        if (this.source) {
-            void this.source.stop().finally(finish);
-        } else {
-            finish();
-        }
+        void Promise.allSettled([this.setStateAsync('info.connection', false, true), this.source?.stop()]).then(finish);
     }
 
     private onStateChange(id: string, state: ioBroker.State | null | undefined): void {
@@ -327,15 +341,30 @@ class MopekaAdapter extends Adapter {
         await this.setStateAsync(`${prefix}accel_y`, reading.accelY, true);
         await this.setStateAsync(`${prefix}model`, reading.model, true);
         await this.setStateAsync(`${prefix}lastUpdate`, entry.lastSeen, true);
-        await this.setStateAsync(`${prefix}reachable`, true, true);
+        await this.setReachable(this.getSensorId(sensor), true);
         this.log.debug(`${sensor.mac}: ${mm}mm ${reading.temperature}°C ${reading.batteryV}V q=${reading.quality}`);
     }
 
     private async checkStale(): Promise<void> {
         const now = Date.now();
         for (const entry of this.byMac.values()) {
-            if (entry.lastSeen && now - entry.lastSeen > STALE_MS) {
-                await this.setStateAsync(`${this.getSensorId(entry.sensor)}.reachable`, false, true);
+            if (isStale(entry.lastSeen, this.startedAt, now)) {
+                await this.setReachable(this.getSensorId(entry.sensor), false);
+            }
+        }
+    }
+
+    private async setReachable(devId: string, reachable: boolean): Promise<void> {
+        await this.setStateAsync(`${devId}.reachable`, reachable, true);
+        await this.setStateAsync(`${devId}.unreachable`, !reachable, true);
+    }
+
+    /** Nothing is received for a sensor that is disabled or no longer configured, so its last status is not true any more. */
+    private async markNotReceived(devId: string): Promise<void> {
+        for (const [key, value] of Object.entries({ reachable: false, unreachable: true })) {
+            // The objects of older versions have no `unreachable`
+            if (await this.getObjectAsync(`${devId}.${key}`)) {
+                await this.setStateChangedAsync(`${devId}.${key}`, value, true);
             }
         }
     }
@@ -352,11 +381,11 @@ class MopekaAdapter extends Adapter {
     /**
      * Run a discovery scan via the configured source.
      *
-     * @param durationMs how long to scan; the configured scan duration if not given
+     * @param durationMs how long to scan (1 to 60 s); the configured scan duration if not given
      * @returns the Mopeka sensors seen, strongest signal first
      */
-    public async scanSensors(durationMs?: number): Promise<ScanDevice[]> {
-        const ms = durationMs || parseInt(this.config.scanDurationMs as string, 10) || 10000;
+    public async scanSensors(durationMs?: unknown): Promise<ScanDevice[]> {
+        const ms = scanDuration(durationMs, this.config.scanDurationMs);
         if (!this.source) {
             this.source = await this.buildSource();
         }
@@ -431,9 +460,22 @@ class MopekaAdapter extends Adapter {
                     native: { mac: sensor.mac },
                 });
             }
+            // The fill level is only written with a tank height: after the height was removed, the last one is wrong
+            if (fillPercent(0, sensor.tankFullMm) === null) {
+                const pct = await this.getStateAsync(`${devId}.level_pct`);
+                if (typeof pct?.val === 'number') {
+                    await this.setStateAsync(`${devId}.level_pct`, null, true);
+                }
+            }
         }
 
-        // Remove sensor devices that are no longer configured.
+        // Remove sensor devices that are no longer configured. Disabled sensors keep their objects, and with them
+        // the history settings of the user.
+        const configured = new Set(
+            (Array.isArray(this.config.sensors) ? this.config.sensors : [])
+                .filter(s => s?.mac)
+                .map(s => this.getSensorId(s)),
+        );
         try {
             const existing = await this.getDevicesAsync();
             for (const dev of existing) {
@@ -442,9 +484,8 @@ class MopekaAdapter extends Adapter {
                     continue;
                 }
                 const relId = idParts.slice(2).join('.');
-                if (!wanted.has(relId)) {
-                    this.log.info(`Removing sensor device no longer configured: ${dev._id}`);
-                    await this.delObjectAsync(dev._id, { recursive: true });
+                if (!wanted.has(relId) && (configured.has(relId) || !(await removeDeviceObjects(this, relId)))) {
+                    await this.markNotReceived(relId);
                 }
             }
         } catch (e) {
@@ -481,34 +522,7 @@ class MopekaAdapter extends Adapter {
                 }
                 break;
             }
-            case 'listGateways': {
-                const gateways = await this.listGateways();
-                if (obj.callback) {
-                    this.sendTo(obj.from, obj.command, gateways, obj.callback);
-                }
-                break;
-            }
         }
-    }
-
-    private async listGateways(): Promise<HciAdapterInfo[]> {
-        const out: HciAdapterInfo[] = [];
-        try {
-            const view = await this.getObjectViewAsync('system', 'instance', {
-                startkey: 'system.adapter.ble-gateway.',
-                endkey: 'system.adapter.ble-gateway.香',
-            });
-            for (const row of view.rows) {
-                const id = row.id.replace('system.adapter.', '');
-                out.push({ value: id, label: id });
-            }
-        } catch (e) {
-            this.log.debug(`listGateways: ${(e as Error).message}`);
-        }
-        if (!out.length) {
-            out.push({ value: 'ble-gateway.0', label: 'ble-gateway.0' });
-        }
-        return out;
     }
 
     private async handleScan(obj: ioBroker.Message): Promise<void> {
@@ -517,18 +531,19 @@ class MopekaAdapter extends Adapter {
                 this.sendTo(obj.from, obj.command, payload, obj.callback);
             }
         };
-        const msg = (obj.message as { duration?: number }) || {};
-        const ms =
-            parseInt(msg.duration as unknown as string, 10) ||
-            parseInt(this.config.scanDurationMs as string, 10) ||
-            10000;
+        const msg = (obj.message as { duration?: unknown; sensors?: SensorEntry[] }) || {};
 
         try {
-            const found = await this.scanSensors(ms);
+            const found = await this.scanSensors(msg.duration);
 
-            const sensors = Array.isArray(this.config.sensors) ? [...this.config.sensors] : [];
+            // The table as it is in the dialog, with changes that are not saved yet
+            const sensors = Array.isArray(msg.sensors)
+                ? msg.sensors
+                : Array.isArray(this.config.sensors)
+                  ? [...this.config.sensors]
+                  : [];
             for (const dev of found) {
-                if (!sensors.find(s => s.mac.toLowerCase() === dev.address.toLowerCase())) {
+                if (!sensors.some(s => s?.mac?.toLowerCase() === dev.address.toLowerCase())) {
                     sensors.push({
                         name: dev.model ? `${dev.model} ${dev.address.slice(-5)}` : dev.address,
                         mac: dev.address,

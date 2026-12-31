@@ -110,9 +110,12 @@ class BleScanner {
         this.scanning = true;
         this.log.info('BLE scan started');
     }
-    /** Stop scanning and detach the discover listener. The HCI socket stays bound but idle. */
-    async stop() {
-        this.onAdv = null;
+    /** The controller went away and the scan with it: there is nothing to stop, start() begins a new scan. */
+    scanLost() {
+        this.scanning = false;
+        this.detachDiscover();
+    }
+    detachDiscover() {
         if (this.onDiscover) {
             try {
                 if (typeof this.noble.removeListener === 'function') {
@@ -124,6 +127,11 @@ class BleScanner {
             }
             this.onDiscover = null;
         }
+    }
+    /** Stop scanning and detach the discover listener. The HCI socket stays bound but idle. */
+    async stop() {
+        this.onAdv = null;
+        this.detachDiscover();
         if (!this.scanning) {
             return;
         }

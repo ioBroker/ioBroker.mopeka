@@ -27,16 +27,30 @@ export interface BleSource {
     stop(): Promise<void>;
     describe(): string;
 }
+/** What the adapter wants to know about its own controller */
+export interface DirectSourceEvents {
+    /** The controller scans (true), or was only opened for a discovery scan that is over (false) */
+    onInUse(inUse: boolean): Promise<void>;
+    /** The controller went away while the sensors were read (false), or is back and they are read again (true) */
+    onConnection(connected: boolean): void;
+}
 export declare class DirectSource implements BleSource {
     private readonly log;
     private readonly hciId;
+    private readonly events;
+    private inUse;
+    private inUseReported;
+    private lost;
     private noble;
     private scanner;
     private onAdv;
     private collector;
-    constructor(log: MinimalLogger, hciId: number);
+    constructor(log: MinimalLogger, hciId: number, events: DirectSourceEvents);
     describe(): string;
     private ensureNoble;
+    private useNoble;
+    private onPowerState;
+    private setInUse;
     private dispatch;
     private ensureScanning;
     start(cb: (adv: MopekaAdvertisement) => void): Promise<void>;

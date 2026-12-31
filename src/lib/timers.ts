@@ -1,7 +1,7 @@
 /**
  * Timers of the library classes.
  *
- * While the adapter runs, they are the timers of the adapter (adapter.setTimeout / setInterval): js-controller
+ * While the adapter runs, they are the timers of the adapter (adapter.setTimeout): js-controller
  * clears them when the instance stops, so nothing fires on a stopped adapter.
  *
  * Once the instance stops, the adapter does not start timers any more (adapter.setTimeout returns undefined and
@@ -12,15 +12,13 @@
 import * as nodeTimers from 'node:timers';
 
 declare const timerBrand: unique symbol;
-/** A running timeout or interval */
+/** A running timeout */
 export type Timer = { readonly [timerBrand]: true };
 
 /** The timer methods of the adapter */
 interface TimerHost {
     setTimeout: (cb: () => void, ms: number) => unknown;
     clearTimeout: (timer: never) => void;
-    setInterval: (cb: () => void, ms: number) => unknown;
-    clearInterval: (interval: never) => void;
 }
 
 let adapter: TimerHost | null = null;
@@ -66,33 +64,6 @@ export function stopTimeout(timer: Timer | null | undefined): void {
             adapter.clearTimeout(timer as never);
         } else {
             nodeTimers.clearTimeout(timer as unknown as NodeJS.Timeout);
-        }
-    }
-}
-
-/**
- * Calls `cb` every `ms` milliseconds
- *
- * @param cb callback
- * @param ms interval in milliseconds
- */
-export function startInterval(cb: () => void, ms: number): Timer | null {
-    // no interval on an adapter that stops (undefined)
-    const interval = adapter ? adapter.setInterval(cb, clamp(ms)) : nodeTimers.setInterval(cb, ms);
-    return (interval ?? null) as Timer | null;
-}
-
-/**
- * Stops an interval
- *
- * @param interval the interval, or nothing
- */
-export function stopInterval(interval: Timer | null | undefined): void {
-    if (interval) {
-        if (adapter) {
-            adapter.clearInterval(interval as never);
-        } else {
-            nodeTimers.clearInterval(interval as unknown as NodeJS.Timeout);
         }
     }
 }

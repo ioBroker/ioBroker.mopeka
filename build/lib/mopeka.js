@@ -5,13 +5,12 @@
 // (manufacturer-specific data, company id 89 / 0x0059, service UUID 0xFEE5).
 // No connection is required. Protocol reference: Bluetooth-Devices/mopeka-iot-ble.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.MOPEKA_SERVICE_UUID = exports.MOPEKA_MANUFACTURER_ID = void 0;
+exports.MOPEKA_MANUFACTURER_ID = void 0;
 exports.decodeMopeka = decodeMopeka;
 exports.levelMm = levelMm;
 exports.fillPercent = fillPercent;
 exports.isMediumType = isMediumType;
 exports.MOPEKA_MANUFACTURER_ID = 89; // 0x0059
-exports.MOPEKA_SERVICE_UUID = 'fee5';
 // Thermal-compensation coefficients (c0, c1, c2) per medium:
 //   level_mm = raw * (c0 + c1*temp + c2*temp^2)
 const MEDIUM_COEFFICIENTS = {

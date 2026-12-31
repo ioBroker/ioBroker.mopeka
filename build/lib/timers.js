@@ -37,13 +37,11 @@ exports.useAdapterTimers = useAdapterTimers;
 exports.releaseAdapterTimers = releaseAdapterTimers;
 exports.startTimeout = startTimeout;
 exports.stopTimeout = stopTimeout;
-exports.startInterval = startInterval;
-exports.stopInterval = stopInterval;
 exports.sleep = sleep;
 /**
  * Timers of the library classes.
  *
- * While the adapter runs, they are the timers of the adapter (adapter.setTimeout / setInterval): js-controller
+ * While the adapter runs, they are the timers of the adapter (adapter.setTimeout): js-controller
  * clears them when the instance stops, so nothing fires on a stopped adapter.
  *
  * Once the instance stops, the adapter does not start timers any more (adapter.setTimeout returns undefined and
@@ -91,32 +89,6 @@ function stopTimeout(timer) {
         }
         else {
             nodeTimers.clearTimeout(timer);
-        }
-    }
-}
-/**
- * Calls `cb` every `ms` milliseconds
- *
- * @param cb callback
- * @param ms interval in milliseconds
- */
-function startInterval(cb, ms) {
-    // no interval on an adapter that stops (undefined)
-    const interval = adapter ? adapter.setInterval(cb, clamp(ms)) : nodeTimers.setInterval(cb, ms);
-    return (interval ?? null);
-}
-/**
- * Stops an interval
- *
- * @param interval the interval, or nothing
- */
-function stopInterval(interval) {
-    if (interval) {
-        if (adapter) {
-            adapter.clearInterval(interval);
-        }
-        else {
-            nodeTimers.clearInterval(interval);
         }
     }
 }
