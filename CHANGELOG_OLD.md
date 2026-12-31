@@ -1,4 +1,7 @@
 # Older changes
+## 0.0.3 (2026-11-23)
+* (@GermanBluefox) The adapter is published to npm via trusted publishing
+
 ## 0.0.2 (2026-11-23)
 * (@GermanBluefox) Admin 8.3.10 or newer is required now
 * (@GermanBluefox) Translated the instance settings into all languages

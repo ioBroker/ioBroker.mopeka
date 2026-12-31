@@ -79,7 +79,7 @@ Without a tank height the bottle shows the level in mm. The sources are in `src-
    Placeholder for the next version (at the beginning of the line):
    ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.0.10 (2026-12-31)
 * (@GermanBluefox) Added the state `unreachable` (role `indicator.maintenance.unreach`), `reachable` stays
 * (@GermanBluefox) A sensor that is not received after the start becomes unreachable after 5 minutes; before, `reachable` stayed true
 * (@GermanBluefox) Disabled sensors keep their objects, and objects of deleted or renamed sensors stay if one of their states has custom settings, e.g. of a history adapter
@@ -103,9 +103,6 @@ Without a tank height the bottle shows the level in mm. The sources are in `src-
 
 ### 0.0.6 (2026-11-24)
 * (@GermanBluefox) Updated packages
-
-### 0.0.3 (2026-11-23)
-* (@GermanBluefox) The adapter is published to npm via trusted publishing
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
