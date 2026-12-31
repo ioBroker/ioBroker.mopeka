@@ -34,6 +34,13 @@ export declare function bluetoothControllerUsers(adapter: unknown): Promise<Map<
  */
 export declare function claimBluetoothController(adapter: unknown, hciId: number): Promise<void>;
 /**
+ * Withdraws the announcement of controller hciN, when this instance does not use it any more but keeps running.
+ *
+ * @param adapter the adapter instance
+ * @param hciId number of the controller
+ */
+export declare function releaseBluetoothController(adapter: unknown, hciId: number): Promise<void>;
+/**
  * Text for the controller list of the settings.
  *
  * @param users result of bluetoothControllerUsers()

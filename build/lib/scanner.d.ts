@@ -34,6 +34,9 @@ export declare class BleScanner {
      * from the same device keep flowing — essential for streaming sensors/beacons.
      */
     start(onAdvertisement: (adv: Advertisement) => void): Promise<void>;
+    /** The controller went away and the scan with it: there is nothing to stop, start() begins a new scan. */
+    scanLost(): void;
+    private detachDiscover;
     /** Stop scanning and detach the discover listener. The HCI socket stays bound but idle. */
     stop(): Promise<void>;
 }

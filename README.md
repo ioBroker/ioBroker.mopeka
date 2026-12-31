@@ -50,8 +50,11 @@ Per sensor, under `mopeka.<instance>.sensors.<name|mac>`:
 | `model`               | string  |      | Detected sensor model                          |
 | `lastUpdate`          | number  |      | Timestamp of last advertisement                |
 | `reachable`           | boolean |      | False after 5 min without a packet             |
+| `unreachable`         | boolean |      | The opposite of `reachable`                    |
 
-`info.connection` is true while the BLE source is active. In gateway mode it is true once the gateway confirmed the subscription and false while the gateway is stopped.
+A sensor that is disabled in the settings keeps its states. If a sensor is deleted or renamed, the states of the old name are deleted, unless one of them has custom settings (e.g. of a history adapter): then a warning is logged and all of them stay.
+
+`info.connection` is true while the BLE source is active. In direct mode it is false while the Bluetooth controller is gone. In gateway mode it is true once the gateway confirmed the subscription and false while the gateway is stopped.
 
 ## Gas bottle widget
 
@@ -67,7 +70,7 @@ Without a tank height the bottle shows the level in mm. The sources are in `src-
 
 ## Requirements
 
-- For **direct** mode: Linux with BlueZ (`apt install bluez libbluetooth-dev`) or macOS, and access to the HCI socket (typically root or `setcap`).
+- For **direct** mode: Linux with BlueZ (`apt install bluez libbluetooth-dev`) and access to the HCI socket (typically root or `setcap`).
 - For **gateway** mode: a running `ble-gateway` instance; this adapter then needs no local BLE access.
 - Node.js ≥ 22.19.0.
 
@@ -76,6 +79,17 @@ Without a tank height the bottle shows the level in mm. The sources are in `src-
    Placeholder for the next version (at the beginning of the line):
    ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+* (@GermanBluefox) Added the state `unreachable` (role `indicator.maintenance.unreach`), `reachable` stays
+* (@GermanBluefox) A sensor that is not received after the start becomes unreachable after 5 minutes; before, `reachable` stayed true
+* (@GermanBluefox) Disabled sensors keep their objects, and objects of deleted or renamed sensors stay if one of their states has custom settings, e.g. of a history adapter
+* (@GermanBluefox) The duration of the scan is limited to 1 to 60 s in the code too
+* (@GermanBluefox) The Bluetooth controller is registered as used only while it scans, and freed after a scan without configured sensors
+* (@GermanBluefox) `info.connection` is false while the own Bluetooth controller is gone and after the instance stopped; the sensors are read again when the controller is back
+* (@GermanBluefox) The scan in the settings keeps changes of the table that are not saved yet
+* (@GermanBluefox) `level_pct` is set to `null` when the tank height is removed
+* (@GermanBluefox) Corrected the README: the direct mode needs Linux, on macOS only ble-gateway can be used
+
 ### 0.0.9 (2026-12-13)
 * (@GermanBluefox) `sensors` is a folder instead of a channel, because the sensors in it are devices (E2003 of the object check); an existing channel is converted on start
 

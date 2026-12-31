@@ -5,7 +5,6 @@
 // No connection is required. Protocol reference: Bluetooth-Devices/mopeka-iot-ble.
 
 export const MOPEKA_MANUFACTURER_ID = 89; // 0x0059
-export const MOPEKA_SERVICE_UUID = 'fee5';
 
 export type MediumType = 'propane' | 'air' | 'water';
 

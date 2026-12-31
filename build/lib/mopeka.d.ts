@@ -1,5 +1,4 @@
 export declare const MOPEKA_MANUFACTURER_ID = 89;
-export declare const MOPEKA_SERVICE_UUID = "fee5";
 export type MediumType = 'propane' | 'air' | 'water';
 export interface MopekaReading {
     modelId: number;

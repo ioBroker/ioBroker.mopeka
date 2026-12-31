@@ -162,7 +162,7 @@ class MopekaDeviceManagement extends dm_utils_1.DeviceManagement {
             actions,
         };
         if (!enabled) {
-            // A disabled sensor has no objects, so there is nothing live to bind to
+            // Nothing is received for a disabled sensor: its states, if it has some, only keep the last values
             info.status = 'disconnected';
             return info;
         }

@@ -18,17 +18,22 @@ function advToScan(adv, into) {
         into.set(adv.address, { address: adv.address, rssi: adv.rssi, model: reading.model });
     }
 }
-// --- Direct: own HCI controller via noble ---------------------------------
 class DirectSource {
     log;
     hciId;
+    events;
+    inUse = false;
+    // onInUse calls run one after another
+    inUseReported = Promise.resolve();
+    lost = false;
     noble = null;
     scanner = null;
     onAdv = null;
     collector = null;
-    constructor(log, hciId) {
+    constructor(log, hciId, events) {
         this.log = log;
         this.hciId = hciId;
+        this.events = events;
     }
     describe() {
         return `direct (hci${this.hciId})`;
@@ -39,8 +44,49 @@ class DirectSource {
         }
         // the controller comes with the options (noble prefers them to the variable NOBLE_HCI_DEVICE_ID)
         const nobleModule = require('@stoprocent/noble');
-        this.noble = nobleModule.withBindings('hci', { deviceId: this.hciId });
-        this.scanner = new scanner_1.BleScanner(this.noble, this.log);
+        this.useNoble(nobleModule.withBindings('hci', { deviceId: this.hciId }));
+    }
+    useNoble(noble) {
+        this.noble = noble;
+        this.scanner = new scanner_1.BleScanner(noble, this.log);
+        noble.on?.('stateChange', (state) => void this.onPowerState(state));
+    }
+    // A controller can go away while it is used, e.g. a USB dongle. The scan does not survive that, so it is
+    // started again when noble reports the controller as powered on again.
+    async onPowerState(state) {
+        if (state !== 'poweredOn') {
+            if (this.scanner.isScanning()) {
+                this.scanner.scanLost();
+                if (this.onAdv) {
+                    this.lost = true;
+                    this.log.warn(`Bluetooth controller hci${this.hciId} is ${state} — waiting for it to come back`);
+                    this.events.onConnection(false);
+                }
+            }
+            return;
+        }
+        if (!this.lost) {
+            return;
+        }
+        this.lost = false;
+        try {
+            await this.ensureScanning();
+            if (this.onAdv) {
+                this.log.info(`Bluetooth controller hci${this.hciId} is back`);
+                this.events.onConnection(true);
+            }
+        }
+        catch (e) {
+            // try it again the next time the controller is powered on
+            this.lost = !!this.onAdv;
+            this.log.error(`Cannot scan with hci${this.hciId} again: ${e.message}`);
+        }
+    }
+    setInUse(inUse) {
+        if (inUse !== this.inUse) {
+            this.inUse = inUse;
+            this.inUseReported = this.inUseReported.then(() => this.events.onInUse(inUse)).catch(() => undefined);
+        }
     }
     dispatch = (adv) => {
         const mapped = {
@@ -58,6 +104,7 @@ class DirectSource {
         this.ensureNoble();
         if (!this.scanner.isScanning()) {
             await this.scanner.start(this.dispatch);
+            this.setInUse(true);
         }
     }
     async start(cb) {
@@ -75,14 +122,16 @@ class DirectSource {
         }
         finally {
             this.collector = null;
-            // If we only opened the controller for this scan (no continuous reading), close it again.
+            // If we only opened the controller for this scan (no continuous reading), leave it alone again.
             if (startedForScan && !this.onAdv) {
                 await this.scanner?.stop().catch(() => undefined);
+                this.setInUse(false);
             }
         }
     }
     async stop() {
         this.onAdv = null;
+        this.lost = false;
         this.collector = null;
         if (this.scanner) {
             await this.scanner.stop().catch(() => undefined);

@@ -135,7 +135,7 @@
       ]
     },
     "connectionType": "local",
-    "dataSource": "poll"
+    "dataSource": "push"
   },
   "native": {
     "source": "direct",

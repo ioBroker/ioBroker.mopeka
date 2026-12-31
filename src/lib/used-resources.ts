@@ -22,6 +22,7 @@ interface ResourcesAdapter {
     log: { debug(message: string): void; warn(message: string): void };
     registerUsedResource?(type: 'bluetooth', data: { hci: string }): Promise<void>;
     getHostUsedResources?(type: 'bluetooth'): Promise<RegisteredController[]>;
+    freeUsedResource?(type: 'bluetooth', data: { hci: string }): Promise<void>;
     supportsFeature?(feature: string): boolean;
 }
 
@@ -116,6 +117,26 @@ export async function claimBluetoothController(adapter: unknown, hciId: number):
         api.log.debug(`Registered Bluetooth controller ${hci} as used by this instance`);
     } catch (e) {
         api.log.debug(`Could not register Bluetooth controller ${hci} as used: ${(e as Error).message}`);
+    }
+}
+
+/**
+ * Withdraws the announcement of controller hciN, when this instance does not use it any more but keeps running.
+ *
+ * @param adapter the adapter instance
+ * @param hciId number of the controller
+ */
+export async function releaseBluetoothController(adapter: unknown, hciId: number): Promise<void> {
+    const api = registry(adapter);
+    if (typeof api?.freeUsedResource !== 'function') {
+        return;
+    }
+    const hci = `hci${hciId}`;
+    try {
+        await api.freeUsedResource('bluetooth', { hci });
+        api.log.debug(`Bluetooth controller ${hci} is no longer used by this instance`);
+    } catch (e) {
+        api.log.debug(`Could not free Bluetooth controller ${hci}: ${(e as Error).message}`);
     }
 }
 
